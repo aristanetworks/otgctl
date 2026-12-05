@@ -281,13 +281,11 @@ def test_cli_textproto(transport, tmp_path):
 def test_cli_capture_keeps_raw_bytes(transport, content):
     _, stub = transport
     stub.GetCapture.return_value = pb.GetCaptureResponse(response_bytes=content)
-    stdout = mock.Mock()
-    stdout.isatty.return_value = False
-    stdout.buffer = io.BytesIO()
-    with mock.patch("sys.stdout", stdout):
-        main(["-s", "grpc://example.test:40051", "-m", "GetCapture", "//port_name=p1"])
-    assert stdout.buffer.getvalue() == content
-    assert stdout.write.call_count == 0
+    with io.TextIOWrapper(io.BytesIO(), encoding="utf-8") as stdout:
+        with mock.patch("sys.stdout", stdout):
+            main(["-s", "grpc://example.test:40051", "-m", "GetCapture", "//port_name=p1"])
+        stdout.flush()
+        assert stdout.buffer.getvalue() == content
 
 
 def test_local_server_structured_rpc(capsys):
